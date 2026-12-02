@@ -1,16 +1,30 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCDirector.hpp>
 #include <fmt/format.h>
+#include <filesystem>
 
 using namespace geode::prelude;
 
-// The look is lifted from the Minecraft overlay: a big white "FPS: <number>"
-// with a smaller, slightly dim periwinkle CPS line underneath it.
+// A single fake "FPS: <number>" line, drawn with a font, size and position the
+// user picks in the mod's settings.
 namespace fakefps {
-    constexpr float kFpsScale  = 0.62f;
-    constexpr float kCpsScale  = 0.40f;
-    constexpr float kMarginX   = 7.f;
-    constexpr float kMarginTop = 5.f;
+    constexpr char const* kDefaultFont = "bigFont.fnt";
+
+    // The font file to use: the user's custom .fnt if they picked one, else one
+    // of the game's own fonts from the settings list.
+    std::string resolveFont() {
+        auto mod = Mod::get();
+
+        auto custom = mod->getSettingValue<std::filesystem::path>("custom-font");
+        if (!custom.empty()) {
+            std::error_code ec;
+            if (std::filesystem::exists(custom, ec))
+                return custom.string();
+        }
+
+        auto font = mod->getSettingValue<std::string>("font");
+        return font.empty() ? std::string(kDefaultFont) : font;
+    }
 }
 
 class FakeFPSOverlay : public cocos2d::CCNode {
@@ -26,8 +40,8 @@ public:
     }
 
     // Called once per frame. Puts the counter on the current scene if it isn't
-    // there yet (new scene, menu -> level, ...) and keeps the number in sync
-    // with the settings. Labels are only rebuilt when a setting actually changed.
+    // there yet (new scene, menu -> level, ...) and keeps it in sync with the
+    // settings. The label is only rebuilt when the font has to change.
     static void tick(cocos2d::CCScene* scene) {
         if (!scene)
             return;
@@ -43,28 +57,41 @@ public:
 
         overlay->setID("fake-fps-overlay"_spr);
         scene->addChild(overlay, 999);
-
-        if (overlay->m_hasValue)
-            overlay->refresh();
+        overlay->refresh();
     }
 
     void refresh() {
         auto mod = Mod::get();
 
-        bool enabled = mod->getSettingValue<bool>("enabled");
+        if (auto font = fakefps::resolveFont(); font != m_font) {
+            m_font = font;
+            rebuildLabel();
+        }
+
+        if (!m_label)
+            return;
+
         auto fps = mod->getSettingValue<int64_t>("fake-fps");
-
-        if (enabled != m_enabled) {
-            m_enabled = enabled;
-            m_fpsLabel->setVisible(enabled);
-            m_cpsLabel->setVisible(enabled);
-        }
-
-        if (!m_hasValue || fps != m_fps) {
-            m_hasValue = true;
+        if (!m_hasText || fps != m_fps) {
+            m_hasText = true;
             m_fps = fps;
-            m_fpsLabel->setString(fmt::format("FPS: {}", fps).c_str());
+            m_label->setString(fmt::format("FPS: {}", fps).c_str());
         }
+
+        auto size = static_cast<float>(mod->getSettingValue<double>("size"));
+        auto posX = static_cast<float>(mod->getSettingValue<double>("pos-x"));
+        auto posY = static_cast<float>(mod->getSettingValue<double>("pos-y"));
+
+        m_label->setScale(size > 0.f ? size : 0.62f);
+
+        // Percent of the screen, so the counter keeps its place at any resolution.
+        auto winSize = CCDirector::get()->getWinSize();
+        m_label->setPosition({
+            winSize.width * posX / 100.f,
+            winSize.height - winSize.height * posY / 100.f
+        });
+
+        m_label->setVisible(mod->getSettingValue<bool>("enabled"));
     }
 
 protected:
@@ -72,53 +99,56 @@ protected:
         if (!CCNode::init())
             return false;
 
-        auto winSize = CCDirector::get()->getWinSize();
-
-        m_fpsLabel = CCLabelBMFont::create("FPS: 0", "bigFont.fnt");
-        m_fpsLabel->setAnchorPoint({0.f, 1.f});
-        m_fpsLabel->setScale(fakefps::kFpsScale);
-        m_fpsLabel->setPosition({fakefps::kMarginX, winSize.height - fakefps::kMarginTop});
-        this->addChild(m_fpsLabel, 1);
-
-        // Matching the screenshot: "0/0/0 CPS" in a dimmer, slightly blue white.
-        m_cpsLabel = CCLabelBMFont::create("0/0/0 CPS", "bigFont.fnt");
-        m_cpsLabel->setAnchorPoint({0.f, 1.f});
-        m_cpsLabel->setScale(fakefps::kCpsScale);
-        m_cpsLabel->setColor({206, 206, 255});
-        m_cpsLabel->setOpacity(180);
-
-        float fpsLineHeight = m_fpsLabel->getContentSize().height * fakefps::kFpsScale;
-        m_cpsLabel->setPosition({
-            fakefps::kMarginX + 2.f,
-            winSize.height - fakefps::kMarginTop - fpsLineHeight * 0.93f
-        });
-        this->addChild(m_cpsLabel, 1);
+        m_font = fakefps::resolveFont();
+        rebuildLabel();
 
         s_overlay = this;
-        this->refresh();
-
         return true;
+    }
+
+    void rebuildLabel() {
+        if (m_label) {
+            this->removeChild(m_label, true);
+            m_label = nullptr;
+        }
+
+        auto label = CCLabelBMFont::create("FPS: 0", m_font.c_str());
+        if (!label)
+            label = CCLabelBMFont::create("FPS: 0", fakefps::kDefaultFont);
+        if (!label)
+            return;
+
+        // Anchored at its top-left corner, so the position settings read like
+        // the corner of the text.
+        label->setAnchorPoint({0.f, 1.f});
+        this->addChild(label, 1);
+
+        m_label = label;
+        m_hasText = false;
     }
 
     void onExit() override {
         if (s_overlay == this)
             s_overlay = nullptr;
+        if (m_label) {
+            this->removeChild(m_label, true);
+            m_label = nullptr;
+        }
         CCNode::onExit();
     }
 
 private:
     inline static FakeFPSOverlay* s_overlay = nullptr;
 
-    CCLabelBMFont* m_fpsLabel = nullptr;
-    CCLabelBMFont* m_cpsLabel = nullptr;
+    CCLabelBMFont* m_label = nullptr;
+    std::string m_font = fakefps::kDefaultFont;
 
     int64_t m_fps = 0;
-    bool m_enabled = true;
-    bool m_hasValue = false;
+    bool m_hasText = false;
 };
 
 // Hooking the director instead of one layer keeps the counter visible in the
-// menu, the editor and in levels, just like the debug overlay in the reference.
+// menu, the editor and in levels.
 class $modify(FakeFPSDirector, CCDirector) {
     void drawScene() {
         CCDirector::drawScene();

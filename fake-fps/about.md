@@ -2,12 +2,24 @@
 
 <cr>This does not make the game run faster. It only changes the number on screen.</c>
 
-Draws a fake FPS counter in the top-left corner, styled like the
-Minecraft debug overlay: a big white `FPS: <number>` with a
-`0/0/0 CPS` line under it.
+Draws a fake `FPS: <number>` in a corner, with the number you set. It shows up
+everywhere - main menu, editor and levels.
 
-The number is whatever you set it to in the mod's settings, so
-you can put 480, 10000 or 2 billion there and the game will happily
-pretend that's your framerate.
+## Settings
 
-The counter shows up everywhere - main menu, editor and levels.
+- **Fake FPS** - the number after `FPS:`. 480, 10000 and 2 billion all work.
+- **Text size** - how big the counter is. `1` is the size it starts at.
+- **Horizontal / Vertical position** - where the counter sits, as a percent of the
+  screen from the left and from the top. `1.5` / `1.5` is the top-left corner.
+- **Font** - which of the game's fonts to draw it with, or...
+- **Custom font file** - any `.fnt` font file, used instead of the font above.
+
+## About the Aller font
+
+Geometry Dash draws its own FPS digits from a picture (`fps_images.png`), not from
+a bitmap font, so there is no `Aller.fnt` in the game that this mod could load.
+Geometry Dash does use the Aller typeface for its own text, though. To get exactly
+that look here, make an Aller bitmap font with
+[BMFont](https://angelcode.com/products/bmfont/) from the Aller font file, then
+pick the resulting `.fnt` in **Custom font file**. A size of 64 and the default
+character set (`32-126,8226`) matches the game's fonts.

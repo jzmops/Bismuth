@@ -5,9 +5,9 @@
 	},
 	"id": "jzmops.fake-fps",
 	"name": "Fake FPS",
-	"version": "v1.0.0",
+	"version": "v1.1.0",
 	"developer": "jzmops",
-	"description": "Puts a completely fake FPS counter in the top-left corner. Set the number to whatever absurd value you like - it costs nothing.",
+	"description": "Puts a completely fake FPS counter on screen. Set the number, its size, where it sits and which font it uses - it costs nothing.",
 	"settings": {
 		"enabled": {
 			"name": "Show fake FPS",
@@ -29,6 +29,84 @@
 				"big-arrows": true,
 				"big-arrow-step": 100000,
 				"input": true
+			}
+		},
+		"look-title": {
+			"type": "title",
+			"name": "Look"
+		},
+		"size": {
+			"name": "Text size",
+			"description": "How big the counter is. 0.62 is the default size; 2 is about three times bigger.",
+			"type": "float",
+			"default": 0.62,
+			"min": 0.05,
+			"max": 20,
+			"control": {
+				"arrows": true,
+				"arrow-step": 0.1,
+				"slider": true,
+				"slider-step": 0.05,
+				"input": true
+			}
+		},
+		"pos-x": {
+			"name": "Horizontal position",
+			"description": "Percent of the screen width, measured from the left edge. 0 is flush left, 50 is the middle, 100 is flush right.",
+			"type": "float",
+			"default": 1.5,
+			"min": 0,
+			"max": 100,
+			"control": {
+				"arrows": true,
+				"arrow-step": 1,
+				"slider": true,
+				"slider-step": 0.5,
+				"input": true
+			}
+		},
+		"pos-y": {
+			"name": "Vertical position",
+			"description": "Percent of the screen height, measured from the top edge. 0 is flush top, 50 is the middle, 100 is flush bottom.",
+			"type": "float",
+			"default": 1.5,
+			"min": 0,
+			"max": 100,
+			"control": {
+				"arrows": true,
+				"arrow-step": 1,
+				"slider": true,
+				"slider-step": 0.5,
+				"input": true
+			}
+		},
+		"font": {
+			"name": "Font",
+			"description": "Which of the game's fonts to draw the counter with.",
+			"type": "string",
+			"default": "bigFont.fnt",
+			"one-of": [
+				"bigFont.fnt",
+				"goldFont.fnt",
+				"chatFont.fnt",
+				"gjFont01.fnt",
+				"gjFont05.fnt",
+				"gjFont07.fnt"
+			]
+		},
+		"custom-font": {
+			"name": "Custom font file",
+			"description": "Optional. Pick any .fnt font file to use instead of the font above - this is how you get a font the game does not ship, like Aller. Leave empty to use the font above.",
+			"type": "file",
+			"default": "",
+			"control": {
+				"dialog": "open",
+				"filters": [
+					{
+						"files": ["*.fnt"],
+						"description": "Bitmap fonts"
+					}
+				]
 			}
 		}
 	}
