@@ -7,6 +7,9 @@ on:
       - "fake-fps/**"
       - ".github/workflows/fake-fps.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Windows
@@ -23,8 +26,24 @@ jobs:
           sdk: given
           target: Win64
 
+      - name: Show build output
+        shell: bash
+        run: ls -laR "${{ steps.build.outputs.build-output }}"
+
       - name: Upload the .geode
         uses: actions/upload-artifact@v4
         with:
           name: fake-fps
           path: ${{ steps.build.outputs.build-output }}/*.geode
+          if-no-files-found: error
+
+      - name: Publish a direct .geode download
+        uses: softprops/action-gh-release@v2
+        continue-on-error: true
+        with:
+          tag_name: fake-fps-latest
+          name: Fake FPS mod (latest build)
+          prerelease: true
+          make_latest: false
+          body: Built from commit ${{ github.sha }}.
+          files: ${{ steps.build.outputs.build-output }}/*.geode
