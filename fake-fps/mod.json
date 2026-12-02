@@ -1,0 +1,35 @@
+{
+	"geode": "5.10.1",
+	"gd": {
+		"win": "2.2081"
+	},
+	"id": "jzmops.fake-fps",
+	"name": "Fake FPS",
+	"version": "v1.0.0",
+	"developer": "jzmops",
+	"description": "Puts a completely fake FPS counter in the top-left corner. Set the number to whatever absurd value you like - it costs nothing.",
+	"settings": {
+		"enabled": {
+			"name": "Show fake FPS",
+			"description": "Turns the fake FPS counter on or off.",
+			"type": "bool",
+			"default": true
+		},
+		"fake-fps": {
+			"name": "Fake FPS",
+			"description": "The number shown after \"FPS:\". This is not your real FPS - type any absurd number you want.",
+			"type": "int",
+			"default": 480,
+			"min": 0,
+			"max": 2147483647,
+			"control": {
+				"slider": false,
+				"arrows": true,
+				"arrow-step": 10,
+				"big-arrows": true,
+				"big-arrow-step": 100000,
+				"input": true
+			}
+		}
+	}
+}

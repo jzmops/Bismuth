@@ -1,0 +1,30 @@
+name: Build Fake FPS mod
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "fake-fps/**"
+      - ".github/workflows/fake-fps.yml"
+
+jobs:
+  build:
+    name: Windows
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the mod
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          path: ./fake-fps
+          sdk: given
+          target: Win64
+
+      - name: Upload the .geode
+        uses: actions/upload-artifact@v4
+        with:
+          name: fake-fps
+          path: ${{ steps.build.outputs.build-output }}/*.geode
