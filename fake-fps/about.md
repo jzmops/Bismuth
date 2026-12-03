@@ -2,9 +2,10 @@
 
 <cr>This does not make the game run faster. It only changes the number on screen.</c>
 
-Draws a fake `FPS: <number>` in a corner, with the number you set. It shows up
-everywhere - main menu, editor and levels. Every so often the number drops by a
-frame or two for a moment and then goes back, like a real FPS counter.
+Draws a fake `FPS: <number>` in a corner, with the number you set. It only shows
+while you are playing a level - not in the main menu and not in the editor. Every
+so often the number drops by a frame or two for a moment and then goes back, like a
+real FPS counter.
 
 ## Settings
 

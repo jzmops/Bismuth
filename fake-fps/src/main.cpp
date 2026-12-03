@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <Geode/binding/PlayLayer.hpp>
 #include <Geode/modify/CCDirector.hpp>
 #include <fmt/format.h>
 #include <filesystem>
@@ -94,7 +95,10 @@ public:
             winSize.height - winSize.height * posY / 100.f
         });
 
-        m_label->setVisible(mod->getSettingValue<bool>("enabled"));
+        // Only while a level is actually being played - the menu and the editor
+        // have no PlayLayer, so the counter stays hidden there.
+        auto inLevel = PlayLayer::get() != nullptr;
+        m_label->setVisible(inLevel && mod->getSettingValue<bool>("enabled"));
     }
 
 protected:
