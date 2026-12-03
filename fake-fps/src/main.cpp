@@ -238,9 +238,13 @@ protected:
         if (m_wildTimer <= 0.f) {
             m_wildTimer = 0.08f;
 
+            // Set the two parts directly: a braced pair of floats could be a
+            // point or a size, and CCPoint can be assigned from either.
             auto reach = m_glyphHeight * scale;
-            for (auto& offset : m_offsets)
-                offset = { randomRange(-reach, reach), randomRange(-reach, reach) };
+            for (auto& offset : m_offsets) {
+                offset.x = randomRange(-reach, reach);
+                offset.y = randomRange(-reach, reach);
+            }
         }
 
         for (std::size_t i = 0; i < m_chars.size(); ++i) {
