@@ -8,9 +8,18 @@ so often the number drops for a moment and then goes back, like a real FPS count
 Bigger drops are rarer, and you can set how far it can drop, how often, how long
 and how irregular the whole thing is.
 
+Set the number absurdly high and it stops pretending to be subtle: every
+character scatters and jumps around where it should be, so the number ends up
+all over the place, like the Minecraft fake FPS mod.
+
 ## Settings
 
 - **Fake FPS** - the number after `FPS:`. 480, 10000 and 2 billion all work.
+- **Digits go wild** - what a huge number looks like: the digits scatter and
+  jump around instead of sitting still. Turn it off for a calm number at any
+  size.
+- **Go wild above** - the number where that starts. `10000` is absurdly large;
+  `0` makes every number go wild.
 - **Frame drops** - the dips. Turn it off for a number that never moves.
 - **Seconds between drops** - how often those dips happen. Smaller is more often,
   bigger is rarer. `5.5` is the default.

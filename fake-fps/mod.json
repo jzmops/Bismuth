@@ -5,9 +5,9 @@
 	},
 	"id": "jzmops.fake-fps",
 	"name": "Fake FPS",
-	"version": "v1.5.1",
+	"version": "v1.6.0",
 	"developer": "jzmops",
-	"description": "Puts a completely fake FPS counter on screen while you play a level. Set the number, its size, where it sits and which font it uses - it costs nothing.",
+			"description": "Puts a completely fake FPS counter on screen while you play a level. Set the number, its size, where it sits and which font it uses - and set it absurdly high to watch the digits go all over the place. It costs nothing.",
 	"links": {
 		"source": "https://github.com/jzmops/Bismuth"
 	},
@@ -101,6 +101,28 @@
 				"arrow-step": 1,
 				"slider": true,
 				"slider-step": 1,
+				"input": true
+			}
+		},
+		"chaos": {
+			"name": "Digits go wild",
+			"description": "When the number gets absurdly large, the digits stop sitting still and jump around all over the place instead, like the Minecraft fake FPS mod. Turn this off for a calm number at any size.",
+			"type": "bool",
+			"default": true
+		},
+		"chaos-above": {
+			"name": "Go wild above",
+			"description": "The number where the digits start going wild. 10000 is absurdly large; 0 makes every number go wild.",
+			"type": "int",
+			"default": 10000,
+			"min": 0,
+			"max": 2147483647,
+			"control": {
+				"slider": false,
+				"arrows": true,
+				"arrow-step": 1000,
+				"big-arrows": true,
+				"big-arrow-step": 1000000,
 				"input": true
 			}
 		},

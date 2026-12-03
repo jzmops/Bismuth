@@ -5,11 +5,15 @@
 #include <filesystem>
 #include <cstdlib>
 #include <ctime>
+#include <string>
+#include <vector>
 
 using namespace geode::prelude;
 
 // A single fake "FPS: <number>" line, drawn with a font, size and position the
-// user picks in the mod's settings.
+// user picks in the mod's settings. When the number is absurdly large the
+// digits stop sitting still and scatter all over the place, like the Minecraft
+// fake FPS mod.
 namespace fakefps {
     constexpr char const* kDefaultFont = "bigFont.fnt";
 
@@ -44,7 +48,8 @@ public:
 
     // Called once per frame. Puts the counter on the current scene if it isn't
     // there yet (new scene, menu -> level, ...) and keeps it in sync with the
-    // settings. The label is only rebuilt when the font has to change.
+    // settings. The labels are only rebuilt when the number, the font or the
+    // wild mode actually changes.
     static void tick(cocos2d::CCScene* scene) {
         if (!scene)
             return;
@@ -66,39 +71,44 @@ public:
     void refresh() {
         auto mod = Mod::get();
 
-        if (auto font = fakefps::resolveFont(); font != m_font) {
-            m_font = font;
-            rebuildLabel();
-        }
-
-        if (!m_label)
-            return;
-
         auto fps = mod->getSettingValue<int64_t>("fake-fps");
         auto shown = this->jitteredValue(fps, mod->getSettingValue<bool>("jitter"));
-        if (!m_hasText || shown != m_fps) {
-            m_hasText = true;
-            m_fps = shown;
-            m_label->setString(fmt::format("FPS: {}", shown).c_str());
-        }
+
+        auto font = fakefps::resolveFont();
+
+        // A number this big can never be a real FPS, so it doesn't have to look
+        // like one: every character jumps around where it belongs.
+        auto wild = mod->getSettingValue<bool>("chaos")
+            && shown >= mod->getSettingValue<int64_t>("chaos-above");
+
+        if (!m_hasText || shown != m_fps || font != m_font || wild != m_wild)
+            this->rebuild(shown, font, wild);
 
         auto size = static_cast<float>(mod->getSettingValue<double>("size"));
         auto posX = static_cast<float>(mod->getSettingValue<double>("pos-x"));
         auto posY = static_cast<float>(mod->getSettingValue<double>("pos-y"));
 
-        m_label->setScale(size > 0.f ? size : 0.62f);
-
         // Percent of the screen, so the counter keeps its place at any resolution.
         auto winSize = CCDirector::get()->getWinSize();
-        m_label->setPosition({
+        CCPoint origin{
             winSize.width * posX / 100.f,
             winSize.height - winSize.height * posY / 100.f
-        });
+        };
+
+        auto scale = size > 0.f ? size : 0.62f;
 
         // Only while a level is actually being played - the menu and the editor
         // have no PlayLayer, so the counter stays hidden there.
         auto inLevel = PlayLayer::get() != nullptr;
-        m_label->setVisible(inLevel && mod->getSettingValue<bool>("enabled"));
+        auto visible = inLevel && mod->getSettingValue<bool>("enabled");
+
+        if (m_whole) {
+            m_whole->setScale(scale);
+            m_whole->setPosition(origin);
+            m_whole->setVisible(visible);
+        }
+
+        this->placeWild(origin, scale, visible);
     }
 
 protected:
@@ -108,22 +118,38 @@ protected:
 
         std::srand(static_cast<unsigned>(std::time(nullptr)));
 
-        m_font = fakefps::resolveFont();
-        rebuildLabel();
-
         s_overlay = this;
         return true;
     }
 
-    void rebuildLabel() {
-        if (m_label) {
-            this->removeChild(m_label, true);
-            m_label = nullptr;
-        }
+    void onExit() override {
+        if (s_overlay == this)
+            s_overlay = nullptr;
+        this->clearLabels();
+        CCNode::onExit();
+    }
 
-        auto label = CCLabelBMFont::create("FPS: 0", m_font.c_str());
-        if (!label)
-            label = CCLabelBMFont::create("FPS: 0", fakefps::kDefaultFont);
+    // Rebuilds the labels for a new number, font or mode. A calm number is one
+    // label; a wild one is one label per character, so each of them can move on
+    // its own.
+    void rebuild(int64_t shown, std::string const& font, bool wild) {
+        m_hasText = true;
+        m_fps = shown;
+        m_font = font;
+        m_wild = wild;
+
+        this->clearLabels();
+
+        m_text = fmt::format("FPS: {}", shown);
+
+        if (wild)
+            this->buildWild();
+        else
+            this->buildWhole();
+    }
+
+    void buildWhole() {
+        auto label = this->makeLabel(m_text);
         if (!label)
             return;
 
@@ -132,18 +158,101 @@ protected:
         label->setAnchorPoint({0.f, 1.f});
         this->addChild(label, 1);
 
-        m_label = label;
-        m_hasText = false;
+        m_whole = label;
+        m_glyphHeight = label->getContentSize().height;
     }
 
-    void onExit() override {
-        if (s_overlay == this)
-            s_overlay = nullptr;
-        if (m_label) {
-            this->removeChild(m_label, true);
-            m_label = nullptr;
+    // One label per character. The width of the text before each character is
+    // its place in the whole string, so the number still reads as one line
+    // while placeWild() scatters the characters around those places.
+    void buildWild() {
+        for (std::size_t i = 0; i < m_text.size(); ++i) {
+            auto glyph = this->makeLabel(std::string(1, m_text[i]));
+            if (!glyph)
+                continue;
+
+            auto base = 0.f;
+            if (i > 0) {
+                auto prefix = this->makeLabel(m_text.substr(0, i));
+                if (prefix)
+                    base = prefix->getContentSize().width;
+            }
+
+            glyph->setAnchorPoint({0.f, 1.f});
+            this->addChild(glyph, 1);
+
+            m_chars.push_back(glyph);
+            m_bases.push_back(base);
+            m_offsets.push_back({0.f, 0.f});
         }
-        CCNode::onExit();
+
+        // Scatter over an area about as tall as the text, so a bigger size
+        // spreads the digits further.
+        m_glyphHeight = 1.f;
+        for (auto glyph : m_chars) {
+            auto height = glyph->getContentSize().height;
+            if (height > 0.f) {
+                m_glyphHeight = height;
+                break;
+            }
+        }
+
+        m_wildTimer = 0.f;
+    }
+
+    CCLabelBMFont* makeLabel(std::string const& text) {
+        auto label = CCLabelBMFont::create(text.c_str(), m_font.c_str());
+        if (!label)
+            label = CCLabelBMFont::create(text.c_str(), fakefps::kDefaultFont);
+        return label;
+    }
+
+    void clearLabels() {
+        if (m_whole) {
+            this->removeChild(m_whole, true);
+            m_whole = nullptr;
+        }
+
+        for (auto glyph : m_chars)
+            this->removeChild(glyph, true);
+
+        m_chars.clear();
+        m_bases.clear();
+        m_offsets.clear();
+    }
+
+    // Every character of a huge number wanders off where it should be, and jumps
+    // to a new spot about ten times a second - so instead of reading as one
+    // steady line, the number ends up all over the place. It still gets hidden
+    // and shown as a whole.
+    void placeWild(CCPoint origin, float scale, bool visible) {
+        if (m_chars.empty())
+            return;
+
+        auto director = CCDirector::get();
+        auto dt = director ? director->getDeltaTime() : 0.f;
+        if (dt <= 0.f || dt > 0.5f)
+            dt = 1.f / 60.f;
+
+        m_wildTimer -= dt;
+        if (m_wildTimer <= 0.f) {
+            m_wildTimer = 0.08f;
+
+            auto reach = m_glyphHeight * scale;
+            for (auto& offset : m_offsets)
+                offset = { randomRange(-reach, reach), randomRange(-reach, reach) };
+        }
+
+        for (std::size_t i = 0; i < m_chars.size(); ++i) {
+            auto& offset = m_offsets[i];
+
+            m_chars[i]->setScale(scale);
+            m_chars[i]->setPosition({
+                origin.x + m_bases[i] * scale + offset.x,
+                origin.y + offset.y
+            });
+            m_chars[i]->setVisible(visible);
+        }
     }
 
     // A real FPS counter is never perfectly steady: every so often a frame takes
@@ -236,11 +345,19 @@ protected:
 private:
     inline static FakeFPSOverlay* s_overlay = nullptr;
 
-    CCLabelBMFont* m_label = nullptr;
+    CCLabelBMFont* m_whole = nullptr;
+    std::vector<CCLabelBMFont*> m_chars;
+    std::vector<float> m_bases;
+    std::vector<CCPoint> m_offsets;
+
     std::string m_font = fakefps::kDefaultFont;
+    std::string m_text;
+    bool m_hasText = false;
 
     int64_t m_fps = 0;
-    bool m_hasText = false;
+    bool m_wild = false;
+    float m_glyphHeight = 1.f;
+    float m_wildTimer = 0.f;
 
     // How many frames to shave off right now, and how long until that changes.
     int64_t m_drop = 0;
