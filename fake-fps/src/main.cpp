@@ -3,6 +3,7 @@
 #include <Geode/modify/CCDirector.hpp>
 #include <fmt/format.h>
 #include <filesystem>
+#include <cmath>
 #include <cstdlib>
 #include <ctime>
 #include <string>
@@ -11,8 +12,9 @@
 using namespace geode::prelude;
 
 // A single fake "FPS: <number>" line, drawn with a font, size and position the
-// user picks in the mod's settings. When the number is absurdly large the
-// digits scramble into random digits, like the Minecraft fake FPS mod.
+// user picks in the mod's settings. When the number is absurdly large it keeps
+// dropping frames, the way a real counter does when it can't keep up, so the
+// digits churn instead of sitting still.
 namespace fakefps {
     constexpr char const* kDefaultFont = "bigFont.fnt";
 
@@ -76,8 +78,7 @@ public:
         auto font = fakefps::resolveFont();
 
         // A number this big can never be a real FPS, so it doesn't have to read
-        // like one: its digits scramble into random digits instead of sitting
-        // still.
+        // like one: it keeps dropping frames instead of sitting still.
         auto wild = mod->getSettingValue<bool>("chaos")
             && shown >= mod->getSettingValue<int64_t>("chaos-above");
 
@@ -176,8 +177,10 @@ protected:
         auto probe = this->makeLabel("0");
         m_digitWidth = probe ? probe->getContentSize().width : 0.f;
 
+        auto digits = m_text.substr(5);
         for (std::size_t i = 0; i < m_digitCount; ++i) {
-            auto digit = this->makeLabel(std::string(1, this->randomDigit()));
+            auto c = i < digits.size() ? digits[i] : '0';
+            auto digit = this->makeLabel(std::string(1, c));
             if (!digit)
                 continue;
 
@@ -186,6 +189,8 @@ protected:
             m_digits.push_back(digit);
         }
 
+        m_wildText = digits;
+        m_wildOffset = 0;
         m_scrambleTimer = 0.f;
     }
 
@@ -213,9 +218,10 @@ protected:
         m_digits.clear();
     }
 
-    // Every digit flips to another random digit about ten times a second, right
-    // where it belongs - so the number scrambles instead of reading as one
-    // steady line. The line still gets hidden and shown as a whole.
+    // About twenty times a second the number takes a drop, so the digits churn
+    // like a counter that is losing frames - the last digits all the time, the
+    // leading ones only when a bigger drop lands. The line still gets hidden
+    // and shown as a whole.
     void placeWild(CCPoint origin, float scale, bool visible) {
         if (!m_prefix || m_digits.empty())
             return;
@@ -227,9 +233,8 @@ protected:
 
         m_scrambleTimer -= dt;
         if (m_scrambleTimer <= 0.f) {
-            m_scrambleTimer = 0.06f;
-            for (auto digit : m_digits)
-                digit->setString(std::string(1, this->randomDigit()).c_str());
+            m_scrambleTimer = 0.05f;
+            this->showWild(this->wildValue(m_fps));
         }
 
         m_prefix->setScale(scale);
@@ -237,13 +242,54 @@ protected:
         m_prefix->setVisible(visible);
 
         for (std::size_t i = 0; i < m_digits.size(); ++i) {
+            // A shorter number loses its leading slots, so the digits that are
+            // left stay right up against the ones after them.
+            auto filled = i >= m_wildOffset;
             m_digits[i]->setScale(scale);
             m_digits[i]->setPosition({
                 origin.x + (m_prefixWidth + static_cast<float>(i) * m_digitWidth) * scale,
                 origin.y
             });
-            m_digits[i]->setVisible(visible);
+            m_digits[i]->setVisible(visible && filled);
         }
+    }
+
+    // Puts a number into the digit slots, right aligned, so a number that is
+    // one digit shorter keeps its last digit where it was.
+    void showWild(int64_t value) {
+        m_wildText = std::to_string(value);
+        if (m_wildText.size() > m_digits.size())
+            m_wildText = m_wildText.substr(m_wildText.size() - m_digits.size());
+        m_wildOffset = m_digits.size() - m_wildText.size();
+
+        for (std::size_t i = 0; i < m_digits.size(); ++i) {
+            if (i < m_wildOffset)
+                continue;
+
+            auto c = m_wildText[i - m_wildOffset];
+            m_digits[i]->setString(std::string(1, c).c_str());
+        }
+    }
+
+    // The number that shows while the counter is wild: still the size it was
+    // set to, but a slice of it has just been dropped. A small slice is far
+    // more common than a big one, so most of the time only the last digits
+    // change and now and then the whole number takes a dive - like a real FPS
+    // counter that can't keep up.
+    int64_t wildValue(int64_t target) {
+        if (target <= 0)
+            return 0;
+
+        auto u = static_cast<double>(std::rand()) / (static_cast<double>(RAND_MAX) + 1.0);
+        auto fraction = 0.001 + 0.12 * u * u;
+
+        auto drop = static_cast<int64_t>(std::llround(static_cast<double>(target) * fraction));
+        if (drop < 1)
+            drop = 1;
+        if (drop > target)
+            drop = target;
+
+        return target - drop;
     }
 
     // A real FPS counter is never perfectly steady: every so often a frame takes
@@ -333,10 +379,6 @@ protected:
         return low + (high - low) * (static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX));
     }
 
-    static char randomDigit() {
-        return static_cast<char>('0' + std::rand() % 10);
-    }
-
 private:
     inline static FakeFPSOverlay* s_overlay = nullptr;
 
@@ -354,6 +396,8 @@ private:
     float m_prefixWidth = 0.f;
     float m_digitWidth = 0.f;
     float m_scrambleTimer = 0.f;
+    std::string m_wildText;
+    std::size_t m_wildOffset = 0;
 
     // How many frames to shave off right now, and how long until that changes.
     int64_t m_drop = 0;
