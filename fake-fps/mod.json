@@ -5,7 +5,7 @@
 	},
 	"id": "jzmops.fake-fps",
 	"name": "Fake FPS",
-	"version": "v1.7.1",
+	"version": "v1.8.0",
 	"developer": "jzmops",
 			"description": "Puts a completely fake FPS counter on screen while you play a level. Set the number, its size, where it sits and which font it uses - and set it absurdly high to watch the digits scramble into random numbers. It costs nothing.",
 	"links": {
@@ -24,9 +24,41 @@
 		},
 		"fake-fps": {
 			"name": "Fake FPS",
-			"description": "The number shown after \"FPS:\". This is not your real FPS - type any absurd number you want.",
+			"description": "The number shown after \"FPS:\". This is not your real FPS - type any absurd number you want. Used whenever the FPS range below is off.",
 			"type": "int",
 			"default": 480,
+			"min": 0,
+			"max": 2147483647,
+			"control": {
+				"slider": false,
+				"arrows": true,
+				"arrow-step": 10,
+				"big-arrows": true,
+				"big-arrow-step": 100000,
+				"input": true
+			}
+		},
+		"min-fps": {
+			"name": "Lowest FPS",
+			"description": "One end of a range. Set it below the highest FPS and the counter picks a random number between the two a few times a second, like a real one that can't hold a steady frame rate. Equal to the highest, or with the highest at 0, keeps it off.",
+			"type": "int",
+			"default": 0,
+			"min": 0,
+			"max": 2147483647,
+			"control": {
+				"slider": false,
+				"arrows": true,
+				"arrow-step": 10,
+				"big-arrows": true,
+				"big-arrow-step": 100000,
+				"input": true
+			}
+		},
+		"max-fps": {
+			"name": "Highest FPS",
+			"description": "The other end of the range. Bigger than the lowest FPS turns the range on; 0 turns it off and uses the Fake FPS number instead.",
+			"type": "int",
+			"default": 0,
 			"min": 0,
 			"max": 2147483647,
 			"control": {

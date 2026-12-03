@@ -16,6 +16,12 @@ moves - it keeps its place and its size, but never reads the same.
 ## Settings
 
 - **Fake FPS** - the number after `FPS:`. 480, 10000 and 2 billion all work.
+  Used whenever the range below is off.
+- **Lowest / Highest FPS** - a range the number wanders through. Set `240` and
+  `300` and the counter picks a random number between them a few times a second,
+  like a real counter that can't hold a steady frame rate, and it stays inside
+  those two numbers the whole time. Set both to `0` to turn the range off and
+  keep the one number above.
 - **Digits go wild** - what a huge number looks like: it keeps dropping frames,
   so the digits churn instead of sitting still. Turn it off for a calm number at
   any size.

@@ -73,17 +73,31 @@ public:
         auto mod = Mod::get();
 
         auto fps = mod->getSettingValue<int64_t>("fake-fps");
-        auto shown = this->jitteredValue(fps, mod->getSettingValue<bool>("jitter"));
+        auto jitter = mod->getSettingValue<bool>("jitter");
+
+        // A range of its own: instead of one number that dips, the counter
+        // picks any number between the two, like a real one that can't hold a
+        // steady frame rate.
+        auto lowest = mod->getSettingValue<int64_t>("min-fps");
+        auto highest = mod->getSettingValue<int64_t>("max-fps");
+        if (lowest < 0)
+            lowest = 0;
+        auto ranged = highest > lowest;
+
+        // The slots have to fit the longest number that can show up.
+        auto top = ranged ? highest : fps;
+        auto shown = ranged ? top : this->jitteredValue(fps, jitter);
 
         auto font = fakefps::resolveFont();
 
         // A number this big can never be a real FPS, so it doesn't have to read
         // like one: it keeps dropping frames instead of sitting still.
-        auto wild = mod->getSettingValue<bool>("chaos")
-            && shown >= mod->getSettingValue<int64_t>("chaos-above");
+        auto wild = ranged || (mod->getSettingValue<bool>("chaos")
+            && shown >= mod->getSettingValue<int64_t>("chaos-above"));
 
-        if (!m_hasText || shown != m_fps || font != m_font || wild != m_wild)
-            this->rebuild(shown, font, wild);
+        if (!m_hasText || shown != m_fps || font != m_font || wild != m_wild
+            || ranged != m_ranged)
+            this->rebuild(shown, font, wild, ranged);
 
         auto size = static_cast<float>(mod->getSettingValue<double>("size"));
         auto posX = static_cast<float>(mod->getSettingValue<double>("pos-x"));
@@ -133,11 +147,12 @@ protected:
     // Rebuilds the labels for a new number, font or mode. A calm number is one
     // label; a wild one is a fixed "FPS: " plus one label per digit, so each
     // digit can change on its own without the line moving.
-    void rebuild(int64_t shown, std::string const& font, bool wild) {
+    void rebuild(int64_t shown, std::string const& font, bool wild, bool ranged) {
         m_hasText = true;
         m_fps = shown;
         m_font = font;
         m_wild = wild;
+        m_ranged = ranged;
 
         this->clearLabels();
 
@@ -233,8 +248,22 @@ protected:
 
         m_scrambleTimer -= dt;
         if (m_scrambleTimer <= 0.f) {
-            m_scrambleTimer = 0.05f;
-            this->showWild(this->wildValue(m_fps));
+            if (m_ranged) {
+                // Any number in the range, a few times a second: the counter
+                // never settles on one frame rate.
+                m_scrambleTimer = 0.1f;
+                auto mod = Mod::get();
+                auto low = mod->getSettingValue<int64_t>("min-fps");
+                auto high = mod->getSettingValue<int64_t>("max-fps");
+                if (low < 0)
+                    low = 0;
+                if (high < low)
+                    high = low;
+                this->showWild(randomBetween(low, high));
+            } else {
+                m_scrambleTimer = 0.05f;
+                this->showWild(this->wildValue(m_fps));
+            }
         }
 
         m_prefix->setScale(scale);
@@ -375,6 +404,16 @@ protected:
         return biggest;
     }
 
+    // A whole number from low up to high, both ends included.
+    static int64_t randomBetween(int64_t low, int64_t high) {
+        if (high <= low)
+            return low;
+
+        auto span = static_cast<double>(high - low) + 1.0;
+        auto pick = static_cast<double>(std::rand()) / (static_cast<double>(RAND_MAX) + 1.0);
+        return low + static_cast<int64_t>(span * pick);
+    }
+
     static float randomRange(float low, float high) {
         return low + (high - low) * (static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX));
     }
@@ -392,6 +431,7 @@ private:
 
     int64_t m_fps = 0;
     bool m_wild = false;
+    bool m_ranged = false;
     std::size_t m_digitCount = 1;
     float m_prefixWidth = 0.f;
     float m_digitWidth = 0.f;
