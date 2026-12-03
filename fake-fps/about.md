@@ -72,6 +72,8 @@ These only apply while the range is off - a range is always wild.
 ### Look
 
 - **Text size** - how big the counter is. `1` is the size it starts at.
+- **Opacity** - how see-through the counter is, in percent. `100` is fully solid,
+  `0` is invisible.
 - **Horizontal / Vertical position** - where the counter sits, as a percent of the
   screen from the left and from the top. `1.5` / `1.5` is the top-left corner.
 - **Font** - which of the game's fonts to draw it with, or...

@@ -99,9 +99,10 @@ public:
             || ranged != m_ranged)
             this->rebuild(shown, font, wild, ranged);
 
-        auto size = static_cast<float>(mod->getSettingValue<double>("size"));
-        auto posX = static_cast<float>(mod->getSettingValue<double>("pos-x"));
-        auto posY = static_cast<float>(mod->getSettingValue<double>("pos-y"));
+        		auto size = static_cast<float>(mod->getSettingValue<double>("size"));
+		auto posX = static_cast<float>(mod->getSettingValue<double>("pos-x"));
+		auto posY = static_cast<float>(mod->getSettingValue<double>("pos-y"));
+		auto opacity = static_cast<float>(mod->getSettingValue<double>("opacity"));
 
         // Percent of the screen, so the counter keeps its place at any resolution.
         auto winSize = CCDirector::get()->getWinSize();
@@ -117,13 +118,14 @@ public:
         auto inLevel = PlayLayer::get() != nullptr;
         auto visible = inLevel && mod->getSettingValue<bool>("enabled");
 
-        if (m_whole) {
-            m_whole->setScale(scale);
-            m_whole->setPosition(origin);
-            m_whole->setVisible(visible);
-        }
+        		if (m_whole) {
+			m_whole->setScale(scale);
+			m_whole->setPosition(origin);
+			m_whole->setVisible(visible);
+			m_whole->setOpacity(static_cast<unsigned char>(std::lround(opacity / 100.f * 255.f)));
+		}
 
-        this->placeWild(origin, scale, visible);
+		this->placeWild(origin, scale, visible);
     }
 
 protected:
@@ -237,11 +239,15 @@ protected:
     // like a counter that is losing frames - the last digits all the time, the
     // leading ones only when a bigger drop lands. The line still gets hidden
     // and shown as a whole.
-    void placeWild(CCPoint origin, float scale, bool visible) {
-        if (!m_prefix || m_digits.empty())
-            return;
+    	void placeWild(CCPoint origin, float scale, bool visible) {
+		if (!m_prefix || m_digits.empty())
+			return;
 
-        auto director = CCDirector::get();
+		auto mod = Mod::get();
+		auto opacity = static_cast<float>(mod->getSettingValue<double>("opacity"));
+		auto opacityByte = static_cast<unsigned char>(std::lround(opacity / 100.f * 255.f));
+
+		auto director = CCDirector::get();
         auto dt = director ? director->getDeltaTime() : 0.f;
         if (dt <= 0.f || dt > 0.5f)
             dt = 1.f / 60.f;
@@ -251,8 +257,7 @@ protected:
             if (m_ranged) {
                 // Any number in the range, a few times a second: the counter
                 // never settles on one frame rate.
-                m_scrambleTimer = 0.1f;
-                auto mod = Mod::get();
+                				m_scrambleTimer = 0.1f;
                 auto low = mod->getSettingValue<int64_t>("min-fps");
                 auto high = mod->getSettingValue<int64_t>("max-fps");
                 if (low < 0)
@@ -266,20 +271,22 @@ protected:
             }
         }
 
-        m_prefix->setScale(scale);
-        m_prefix->setPosition(origin);
-        m_prefix->setVisible(visible);
+        		m_prefix->setScale(scale);
+		m_prefix->setPosition(origin);
+		m_prefix->setVisible(visible);
+		m_prefix->setOpacity(opacityByte);
 
         for (std::size_t i = 0; i < m_digits.size(); ++i) {
             // A shorter number loses its leading slots, so the digits that are
             // left stay right up against the ones after them.
             auto filled = i >= m_wildOffset;
-            m_digits[i]->setScale(scale);
-            m_digits[i]->setPosition({
-                origin.x + (m_prefixWidth + static_cast<float>(i) * m_digitWidth) * scale,
-                origin.y
-            });
-            m_digits[i]->setVisible(visible && filled);
+            			m_digits[i]->setScale(scale);
+			m_digits[i]->setPosition({
+				origin.x + (m_prefixWidth + static_cast<float>(i) * m_digitWidth) * scale,
+				origin.y
+			});
+			m_digits[i]->setVisible(visible && filled);
+			m_digits[i]->setOpacity(opacityByte);
         }
     }
 

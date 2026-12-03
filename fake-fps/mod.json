@@ -5,7 +5,7 @@
 	},
 	"id": "jzmops.fake-fps",
 	"name": "Fake FPS",
-	"version": "v1.8.1",
+	"version": "v1.8.2",
 	"developer": "jzmops",
 	"description": "Puts a completely fake FPS counter on screen while you play a level. Set the number, its size, where it sits and which font it uses - and set it absurdly high to watch the digits scramble into random numbers. It costs nothing.",
 	"links": {
@@ -224,6 +224,21 @@
 				"arrow-step": 1,
 				"slider": true,
 				"slider-step": 0.5,
+				"input": true
+			}
+		},
+		"opacity": {
+			"name": "Opacity",
+			"description": "How see-through the counter is, in percent. 100 is fully solid, 0 is invisible.",
+			"type": "float",
+			"default": 100,
+			"min": 0,
+			"max": 100,
+			"control": {
+				"arrows": true,
+				"arrow-step": 5,
+				"slider": true,
+				"slider-step": 5,
 				"input": true
 			}
 		},
