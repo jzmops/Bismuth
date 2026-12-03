@@ -18,6 +18,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Read the mod version
+        id: version
+        shell: bash
+        run: |
+          version=$(python -c "import json;print(json.load(open('fake-fps/mod.json'))['version'])")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Build the mod
         id: build
         uses: geode-sdk/build-geode-mod@main
@@ -37,7 +44,40 @@ jobs:
           path: ${{ steps.build.outputs.build-output }}/*.geode
           if-no-files-found: error
 
-      - name: Publish a direct .geode download
+      # The Geode index checksums the .geode it is given, so a released asset
+      # must never be replaced. Every version gets its own release instead,
+      # created once and then left alone.
+      - name: Check for a release of this version
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="fake-fps-${{ steps.version.outputs.version }}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release $tag already exists; its .geode is left untouched."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish this version's .geode
+        if: steps.release.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: Fake FPS ${{ steps.version.outputs.version }}
+          prerelease: false
+          make_latest: false
+          body: |
+            Fake FPS ${{ steps.version.outputs.version }}, built from commit ${{ github.sha }}.
+          files: ${{ steps.build.outputs.build-output }}/*.geode
+
+      # Always-up-to-date copy for people following the README / old links. This
+      # one is a prerelease on purpose: it is replaced every build, so it can
+      # never be submitted to the index.
+      - name: Update the moving "latest build" download
         uses: softprops/action-gh-release@v2
         continue-on-error: true
         with:
@@ -45,5 +85,5 @@ jobs:
           name: Fake FPS mod (latest build)
           prerelease: true
           make_latest: false
-          body: Built from commit ${{ github.sha }}.
+          body: Latest build, from commit ${{ github.sha }}. For a fixed version, use the numbered release instead.
           files: ${{ steps.build.outputs.build-output }}/*.geode

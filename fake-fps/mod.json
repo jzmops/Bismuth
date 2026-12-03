@@ -5,9 +5,16 @@
 	},
 	"id": "jzmops.fake-fps",
 	"name": "Fake FPS",
-	"version": "v1.5.0",
+	"version": "v1.5.1",
 	"developer": "jzmops",
 	"description": "Puts a completely fake FPS counter on screen while you play a level. Set the number, its size, where it sits and which font it uses - it costs nothing.",
+	"links": {
+		"source": "https://github.com/jzmops/Bismuth"
+	},
+	"tags": [
+		"joke",
+		"interface"
+	],
 	"settings": {
 		"enabled": {
 			"name": "Show fake FPS",
