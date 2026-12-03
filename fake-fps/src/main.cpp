@@ -198,7 +198,8 @@ protected:
     }
 
     // How far a time can wander from the setting, in percent: 0 always gives
-    // exactly the same time, 100 lets it be anything from half to double.
+    // exactly the same time, 100 lets it be anything from nothing to double,
+    // never shorter than 0.01 s.
     static float spread(float base, float randomness) {
         auto amount = randomness / 100.f;
         if (amount < 0.f)
