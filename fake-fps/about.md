@@ -12,6 +12,10 @@ real FPS counter.
 - **Fake FPS** - the number after `FPS:`. 480, 10000 and 2 billion all work.
 - **Frame drops** - the 1-2 frame dips. Turn it off for a number that never
   moves.
+- **Seconds between drops** - how often those dips happen. Smaller is more often,
+  bigger is rarer. `5.5` is the default.
+- **Drop length** - how long each dip lasts. `0.2` is a quick blink, `1` is a slow
+  stutter.
 - **Text size** - how big the counter is. `1` is the size it starts at.
 - **Horizontal / Vertical position** - where the counter sits, as a percent of the
   screen from the left and from the top. `1.5` / `1.5` is the top-left corner.

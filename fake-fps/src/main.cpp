@@ -149,7 +149,8 @@ protected:
     // A real FPS counter is never perfectly steady: every so often a frame takes
     // a bit longer and the number drops by one or two before it goes back. This
     // does the same at the target number, on the game's real frame time, so the
-    // dips last about as long as they would on a real monitor.
+    // dips last about as long as they would on a real monitor. How often they
+    // happen and how long they last both come from the settings.
     int64_t jitteredValue(int64_t target, bool jitter) {
         if (!jitter || target <= 0) {
             m_drop = 0;
@@ -162,18 +163,26 @@ protected:
         if (dt <= 0.f || dt > 0.5f)
             dt = 1.f / 60.f;
 
+        auto mod = Mod::get();
+        auto every = static_cast<float>(mod->getSettingValue<double>("drop-rate"));
+        auto length = static_cast<float>(mod->getSettingValue<double>("drop-time"));
+        if (every < 0.05f)
+            every = 0.05f;
+        if (length < 0.01f)
+            length = 0.01f;
+        if (length > every)
+            length = every;
+
         m_dropTimer -= dt;
         if (m_dropTimer <= 0.f) {
             if (m_drop > 0) {
                 // The dropped frames are done; steady again for a while.
                 m_drop = 0;
-                m_dropTimer = randomRange(0.4f, 2.5f);
-            } else if (randomChance(0.3f)) {
+                m_dropTimer = randomRange(every * 0.7f, every * 1.3f);
+            } else {
                 auto most = target < 2 ? target : 2;
                 m_drop = randomInt(1, most);
-                m_dropTimer = randomRange(0.08f, 0.35f);
-            } else {
-                m_dropTimer = randomRange(0.4f, 2.5f);
+                m_dropTimer = randomRange(length * 0.75f, length * 1.25f);
             }
         }
 
@@ -186,10 +195,6 @@ protected:
 
     static int64_t randomInt(int64_t low, int64_t high) {
         return low + std::rand() % static_cast<int>(high - low + 1);
-    }
-
-    static bool randomChance(float chance) {
-        return randomRange(0.f, 1.f) < chance;
     }
 
 private:

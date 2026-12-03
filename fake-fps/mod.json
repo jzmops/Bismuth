@@ -5,7 +5,7 @@
 	},
 	"id": "jzmops.fake-fps",
 	"name": "Fake FPS",
-	"version": "v1.3.0",
+	"version": "v1.4.0",
 	"developer": "jzmops",
 	"description": "Puts a completely fake FPS counter on screen while you play a level. Set the number, its size, where it sits and which font it uses - it costs nothing.",
 	"settings": {
@@ -36,6 +36,36 @@
 			"description": "Now and then the number drops by 1 or 2 for a moment, like a real FPS counter. Turn this off for a number that never moves.",
 			"type": "bool",
 			"default": true
+		},
+		"drop-rate": {
+			"name": "Seconds between drops",
+			"description": "How often the number dips on average, in seconds. Smaller means more drops, bigger means fewer. 5.5 is the default.",
+			"type": "float",
+			"default": 5.5,
+			"min": 0.2,
+			"max": 120,
+			"control": {
+				"arrows": true,
+				"arrow-step": 0.5,
+				"slider": true,
+				"slider-step": 0.5,
+				"input": true
+			}
+		},
+		"drop-time": {
+			"name": "Drop length",
+			"description": "How long each dip lasts, in seconds. 0.2 is a quick blink, 1 is a slow stutter.",
+			"type": "float",
+			"default": 0.2,
+			"min": 0.02,
+			"max": 2,
+			"control": {
+				"arrows": true,
+				"arrow-step": 0.05,
+				"slider": true,
+				"slider-step": 0.05,
+				"input": true
+			}
 		},
 		"look-title": {
 			"type": "title",
