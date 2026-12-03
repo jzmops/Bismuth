@@ -5,7 +5,7 @@
 	},
 	"id": "jzmops.fake-fps",
 	"name": "Fake FPS",
-	"version": "v1.1.0",
+	"version": "v1.2.0",
 	"developer": "jzmops",
 	"description": "Puts a completely fake FPS counter on screen. Set the number, its size, where it sits and which font it uses - it costs nothing.",
 	"settings": {
@@ -30,6 +30,12 @@
 				"big-arrow-step": 100000,
 				"input": true
 			}
+		},
+		"jitter": {
+			"name": "Frame drops",
+			"description": "Now and then the number drops by 1 or 2 for a moment, like a real FPS counter. Turn this off for a number that never moves.",
+			"type": "bool",
+			"default": true
 		},
 		"look-title": {
 			"type": "title",

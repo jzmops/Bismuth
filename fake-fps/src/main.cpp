@@ -2,6 +2,8 @@
 #include <Geode/modify/CCDirector.hpp>
 #include <fmt/format.h>
 #include <filesystem>
+#include <cstdlib>
+#include <ctime>
 
 using namespace geode::prelude;
 
@@ -72,10 +74,11 @@ public:
             return;
 
         auto fps = mod->getSettingValue<int64_t>("fake-fps");
-        if (!m_hasText || fps != m_fps) {
+        auto shown = this->jitteredValue(fps, mod->getSettingValue<bool>("jitter"));
+        if (!m_hasText || shown != m_fps) {
             m_hasText = true;
-            m_fps = fps;
-            m_label->setString(fmt::format("FPS: {}", fps).c_str());
+            m_fps = shown;
+            m_label->setString(fmt::format("FPS: {}", shown).c_str());
         }
 
         auto size = static_cast<float>(mod->getSettingValue<double>("size"));
@@ -98,6 +101,8 @@ protected:
     bool init() override {
         if (!CCNode::init())
             return false;
+
+        std::srand(static_cast<unsigned>(std::time(nullptr)));
 
         m_font = fakefps::resolveFont();
         rebuildLabel();
@@ -137,6 +142,52 @@ protected:
         CCNode::onExit();
     }
 
+    // A real FPS counter is never perfectly steady: every so often a frame takes
+    // a bit longer and the number drops by one or two before it goes back. This
+    // does the same at the target number, on the game's real frame time, so the
+    // dips last about as long as they would on a real monitor.
+    int64_t jitteredValue(int64_t target, bool jitter) {
+        if (!jitter || target <= 0) {
+            m_drop = 0;
+            m_dropTimer = 0.f;
+            return target;
+        }
+
+        auto director = CCDirector::get();
+        auto dt = director ? director->getDeltaTime() : 0.f;
+        if (dt <= 0.f || dt > 0.5f)
+            dt = 1.f / 60.f;
+
+        m_dropTimer -= dt;
+        if (m_dropTimer <= 0.f) {
+            if (m_drop > 0) {
+                // The dropped frames are done; steady again for a while.
+                m_drop = 0;
+                m_dropTimer = randomRange(0.4f, 2.5f);
+            } else if (randomChance(0.3f)) {
+                auto most = target < 2 ? target : 2;
+                m_drop = randomInt(1, most);
+                m_dropTimer = randomRange(0.08f, 0.35f);
+            } else {
+                m_dropTimer = randomRange(0.4f, 2.5f);
+            }
+        }
+
+        return target - m_drop;
+    }
+
+    static float randomRange(float low, float high) {
+        return low + (high - low) * (static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX));
+    }
+
+    static int64_t randomInt(int64_t low, int64_t high) {
+        return low + std::rand() % static_cast<int>(high - low + 1);
+    }
+
+    static bool randomChance(float chance) {
+        return randomRange(0.f, 1.f) < chance;
+    }
+
 private:
     inline static FakeFPSOverlay* s_overlay = nullptr;
 
@@ -145,6 +196,10 @@ private:
 
     int64_t m_fps = 0;
     bool m_hasText = false;
+
+    // How many frames to shave off right now, and how long until that changes.
+    int64_t m_drop = 0;
+    float m_dropTimer = 0.f;
 };
 
 // Hooking the director instead of one layer keeps the counter visible in the
