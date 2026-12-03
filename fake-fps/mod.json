@@ -5,9 +5,9 @@
 	},
 	"id": "jzmops.fake-fps",
 	"name": "Fake FPS",
-	"version": "v1.8.0",
+	"version": "v1.8.1",
 	"developer": "jzmops",
-			"description": "Puts a completely fake FPS counter on screen while you play a level. Set the number, its size, where it sits and which font it uses - and set it absurdly high to watch the digits scramble into random numbers. It costs nothing.",
+	"description": "Puts a completely fake FPS counter on screen while you play a level. Set the number, its size, where it sits and which font it uses - and set it absurdly high to watch the digits scramble into random numbers. It costs nothing.",
 	"links": {
 		"source": "https://github.com/jzmops/Bismuth"
 	},
@@ -16,15 +16,23 @@
 		"interface"
 	],
 	"settings": {
+		"counter-title": {
+			"type": "title",
+			"name": "Counter"
+		},
 		"enabled": {
 			"name": "Show fake FPS",
-			"description": "Turns the fake FPS counter on or off.",
+			"description": "Turns the fake FPS counter on or off. The counter only ever shows inside a level.",
 			"type": "bool",
 			"default": true
 		},
+		"number-title": {
+			"type": "title",
+			"name": "Number"
+		},
 		"fake-fps": {
 			"name": "Fake FPS",
-			"description": "The number shown after \"FPS:\". This is not your real FPS - type any absurd number you want. Used whenever the FPS range below is off.",
+			"description": "The number shown after \\\"FPS:\\\". Type any absurd number you want. Only used while the Range below is off.",
 			"type": "int",
 			"default": 480,
 			"min": 0,
@@ -38,9 +46,13 @@
 				"input": true
 			}
 		},
+		"range-title": {
+			"type": "title",
+			"name": "Range"
+		},
 		"min-fps": {
 			"name": "Lowest FPS",
-			"description": "One end of a range. Set it below the highest FPS and the counter picks a random number between the two a few times a second, like a real one that can't hold a steady frame rate. Equal to the highest, or with the highest at 0, keeps it off.",
+			"description": "Set this below Highest FPS and the counter picks a random number between the two instead of using Fake FPS. Equal to Highest FPS, or with Highest FPS at 0, keeps the range off.",
 			"type": "int",
 			"default": 0,
 			"min": 0,
@@ -56,7 +68,7 @@
 		},
 		"max-fps": {
 			"name": "Highest FPS",
-			"description": "The other end of the range. Bigger than the lowest FPS turns the range on; 0 turns it off and uses the Fake FPS number instead.",
+			"description": "The other end of the range. Bigger than Lowest FPS turns the range on and Fake FPS is no longer used; 0 turns the range off.",
 			"type": "int",
 			"default": 0,
 			"min": 0,
@@ -70,15 +82,19 @@
 				"input": true
 			}
 		},
+		"drops-title": {
+			"type": "title",
+			"name": "Frame drops"
+		},
 		"jitter": {
 			"name": "Frame drops",
-			"description": "Now and then the number drops by 1 or 2 for a moment, like a real FPS counter. Turn this off for a number that never moves.",
+			"description": "Now and then the number drops by 1 or 2 for a moment, like a real FPS counter. Used only while Range is off; a range has its own churn. Turn it off for a number that never moves.",
 			"type": "bool",
 			"default": true
 		},
 		"drop-rate": {
 			"name": "Seconds between drops",
-			"description": "How often the number dips on average, in seconds. Smaller means more drops, bigger means fewer. 5.5 is the default.",
+			"description": "How often the number dips on average, in seconds. Smaller means more drops, bigger means fewer. 5.5 is the default. Ignored while Range is on.",
 			"type": "float",
 			"default": 5.5,
 			"min": 0.2,
@@ -93,7 +109,7 @@
 		},
 		"drop-time": {
 			"name": "Drop length",
-			"description": "How long each dip lasts, in seconds. 0.2 is a quick blink, 1 is a slow stutter.",
+			"description": "How long each dip lasts, in seconds. 0.2 is a quick blink, 1 is a slow stutter. Ignored while Range is on.",
 			"type": "float",
 			"default": 0.2,
 			"min": 0.02,
@@ -108,7 +124,7 @@
 		},
 		"drop-randomness": {
 			"name": "Drop randomness",
-			"description": "How irregular the dips are, in percent. 0 keeps every gap and every dip exactly the same length; 100 lets them wander a lot.",
+			"description": "How irregular the dips are, in percent. 0 keeps every gap and every dip exactly the same length; 100 lets them wander a lot. Ignored while Range is on.",
 			"type": "float",
 			"default": 25,
 			"min": 0,
@@ -123,7 +139,7 @@
 		},
 		"drop-max": {
 			"name": "Biggest drop",
-			"description": "The most frames one dip can take off. Any drop from 1 up to this can happen, and the bigger it is, the rarer it is.",
+			"description": "The most frames one dip can take off. Any drop from 1 up to this can happen, and the bigger it is, the rarer it is. Ignored while Range is on.",
 			"type": "int",
 			"default": 2,
 			"min": 1,
@@ -136,15 +152,19 @@
 				"input": true
 			}
 		},
+		"chaos-title": {
+			"type": "title",
+			"name": "Digits go wild"
+		},
 		"chaos": {
 			"name": "Digits go wild",
-			"description": "When the number gets absurdly large, it keeps dropping frames: the last digits churn and now and then the whole number takes a dive, like a counter that can't keep up. Turn this off for a calm number at any size.",
+			"description": "When the number gets absurdly large, it keeps dropping frames: the last digits churn and now and then the whole number takes a dive. Turn this off for a calm number at any size. A range is always wild.",
 			"type": "bool",
 			"default": true
 		},
 		"chaos-above": {
 			"name": "Go wild above",
-			"description": "The number where the digits start going wild. 10000 is absurdly large; 0 makes every number go wild.",
+			"description": "The number where the digits start going wild. 10000 is absurdly large; 0 makes every number go wild. Ignored while Range is on.",
 			"type": "int",
 			"default": 10000,
 			"min": 0,

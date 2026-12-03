@@ -15,18 +15,38 @@ moves - it keeps its place and its size, but never reads the same.
 
 ## Settings
 
+The settings are grouped by what they change, and only one of the two number
+modes is ever in charge:
+
+- **Range off** - while Lowest FPS is 0, or not below Highest FPS, the counter
+  uses **Fake FPS**. Then the **Frame drops** and **Digits go wild** settings
+  below apply to it.
+- **Range on** - while Lowest FPS is below Highest FPS, the counter picks a random
+  number between them and ignores **Fake FPS** and the **Frame drops** settings;
+  the next number is a fresh pick, so it never settles.
+
+### Counter
+
+- **Show fake FPS** - turns the whole thing on or off. The counter only shows
+  inside a level.
+
+### Number
+
 - **Fake FPS** - the number after `FPS:`. 480, 10000 and 2 billion all work.
-  Used whenever the range below is off.
+  Used only while the range is off.
+
+### Range
+
 - **Lowest / Highest FPS** - a range the number wanders through. Set `240` and
   `300` and the counter picks a random number between them a few times a second,
   like a real counter that can't hold a steady frame rate, and it stays inside
-  those two numbers the whole time. Set both to `0` to turn the range off and
-  keep the one number above.
-- **Digits go wild** - what a huge number looks like: it keeps dropping frames,
-  so the digits churn instead of sitting still. Turn it off for a calm number at
-  any size.
-- **Go wild above** - the number where that starts. `10000` is absurdly large;
-  `0` makes every number go wild.
+  those two numbers the whole time. The range is on only while the lowest is below
+  the highest; set both to `0`, or make them equal, to turn it off.
+
+### Frame drops
+
+These only apply while the range is off - a range does its own churn.
+
 - **Frame drops** - the dips. Turn it off for a number that never moves.
 - **Seconds between drops** - how often those dips happen. Smaller is more often,
   bigger is rarer. `5.5` is the default.
@@ -38,6 +58,19 @@ moves - it keeps its place and its size, but never reads the same.
 - **Biggest drop** - the most frames one dip can take off, from `1` to `10`. Every
   drop up to it can happen, and the bigger it is the rarer it is: `1` happens most
   of the time, `10` almost never. `2` is the default.
+
+### Digits go wild
+
+These only apply while the range is off - a range is always wild.
+
+- **Digits go wild** - what a huge number looks like: it keeps dropping frames,
+  so the digits churn instead of sitting still. Turn it off for a calm number at
+  any size.
+- **Go wild above** - the number where that starts. `10000` is absurdly large;
+  `0` makes every number go wild.
+
+### Look
+
 - **Text size** - how big the counter is. `1` is the size it starts at.
 - **Horizontal / Vertical position** - where the counter sits, as a percent of the
   screen from the left and from the top. `1.5` / `1.5` is the top-left corner.
