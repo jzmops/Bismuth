@@ -12,8 +12,7 @@ using namespace geode::prelude;
 
 // A single fake "FPS: <number>" line, drawn with a font, size and position the
 // user picks in the mod's settings. When the number is absurdly large the
-// digits stop sitting still and scatter all over the place, like the Minecraft
-// fake FPS mod.
+// digits scramble into random digits, like the Minecraft fake FPS mod.
 namespace fakefps {
     constexpr char const* kDefaultFont = "bigFont.fnt";
 
@@ -76,8 +75,9 @@ public:
 
         auto font = fakefps::resolveFont();
 
-        // A number this big can never be a real FPS, so it doesn't have to look
-        // like one: every character jumps around where it belongs.
+        // A number this big can never be a real FPS, so it doesn't have to read
+        // like one: its digits scramble into random digits instead of sitting
+        // still.
         auto wild = mod->getSettingValue<bool>("chaos")
             && shown >= mod->getSettingValue<int64_t>("chaos-above");
 
@@ -130,8 +130,8 @@ protected:
     }
 
     // Rebuilds the labels for a new number, font or mode. A calm number is one
-    // label; a wild one is one label per character, so each of them can move on
-    // its own.
+    // label; a wild one is a fixed "FPS: " plus one label per digit, so each
+    // digit can change on its own without the line moving.
     void rebuild(int64_t shown, std::string const& font, bool wild) {
         m_hasText = true;
         m_fps = shown;
@@ -141,6 +141,7 @@ protected:
         this->clearLabels();
 
         m_text = fmt::format("FPS: {}", shown);
+        m_digitCount = m_text.size() > 0 ? m_text.size() - 5 : 1;
 
         if (wild)
             this->buildWild();
@@ -159,45 +160,33 @@ protected:
         this->addChild(label, 1);
 
         m_whole = label;
-        m_glyphHeight = label->getContentSize().height;
     }
 
-    // One label per character. The width of the text before each character is
-    // its place in the whole string, so the number still reads as one line
-    // while placeWild() scatters the characters around those places.
+    // "FPS: " stays put; every digit gets a slot as wide as a zero, so a digit
+    // can turn into any other digit without shifting the ones after it.
     void buildWild() {
-        for (std::size_t i = 0; i < m_text.size(); ++i) {
-            auto glyph = this->makeLabel(std::string(1, m_text[i]));
-            if (!glyph)
+        m_prefix = this->makeLabel("FPS: ");
+        if (!m_prefix)
+            return;
+
+        m_prefix->setAnchorPoint({0.f, 1.f});
+        this->addChild(m_prefix, 1);
+        m_prefixWidth = m_prefix->getContentSize().width;
+
+        auto probe = this->makeLabel("0");
+        m_digitWidth = probe ? probe->getContentSize().width : 0.f;
+
+        for (std::size_t i = 0; i < m_digitCount; ++i) {
+            auto digit = this->makeLabel(std::string(1, this->randomDigit()));
+            if (!digit)
                 continue;
 
-            auto base = 0.f;
-            if (i > 0) {
-                auto prefix = this->makeLabel(m_text.substr(0, i));
-                if (prefix)
-                    base = prefix->getContentSize().width;
-            }
-
-            glyph->setAnchorPoint({0.f, 1.f});
-            this->addChild(glyph, 1);
-
-            m_chars.push_back(glyph);
-            m_bases.push_back(base);
-            m_offsets.push_back({0.f, 0.f});
+            digit->setAnchorPoint({0.f, 1.f});
+            this->addChild(digit, 1);
+            m_digits.push_back(digit);
         }
 
-        // Scatter over an area about as tall as the text, so a bigger size
-        // spreads the digits further.
-        m_glyphHeight = 1.f;
-        for (auto glyph : m_chars) {
-            auto height = glyph->getContentSize().height;
-            if (height > 0.f) {
-                m_glyphHeight = height;
-                break;
-            }
-        }
-
-        m_wildTimer = 0.f;
+        m_scrambleTimer = 0.f;
     }
 
     CCLabelBMFont* makeLabel(std::string const& text) {
@@ -213,20 +202,22 @@ protected:
             m_whole = nullptr;
         }
 
-        for (auto glyph : m_chars)
-            this->removeChild(glyph, true);
+        if (m_prefix) {
+            this->removeChild(m_prefix, true);
+            m_prefix = nullptr;
+        }
 
-        m_chars.clear();
-        m_bases.clear();
-        m_offsets.clear();
+        for (auto digit : m_digits)
+            this->removeChild(digit, true);
+
+        m_digits.clear();
     }
 
-    // Every character of a huge number wanders off where it should be, and jumps
-    // to a new spot about ten times a second - so instead of reading as one
-    // steady line, the number ends up all over the place. It still gets hidden
-    // and shown as a whole.
+    // Every digit flips to another random digit about ten times a second, right
+    // where it belongs - so the number scrambles instead of reading as one
+    // steady line. The line still gets hidden and shown as a whole.
     void placeWild(CCPoint origin, float scale, bool visible) {
-        if (m_chars.empty())
+        if (!m_prefix || m_digits.empty())
             return;
 
         auto director = CCDirector::get();
@@ -234,28 +225,24 @@ protected:
         if (dt <= 0.f || dt > 0.5f)
             dt = 1.f / 60.f;
 
-        m_wildTimer -= dt;
-        if (m_wildTimer <= 0.f) {
-            m_wildTimer = 0.08f;
-
-            // Set the two parts directly: a braced pair of floats could be a
-            // point or a size, and CCPoint can be assigned from either.
-            auto reach = m_glyphHeight * scale;
-            for (auto& offset : m_offsets) {
-                offset.x = randomRange(-reach, reach);
-                offset.y = randomRange(-reach, reach);
-            }
+        m_scrambleTimer -= dt;
+        if (m_scrambleTimer <= 0.f) {
+            m_scrambleTimer = 0.06f;
+            for (auto digit : m_digits)
+                digit->setString(std::string(1, this->randomDigit()).c_str());
         }
 
-        for (std::size_t i = 0; i < m_chars.size(); ++i) {
-            auto& offset = m_offsets[i];
+        m_prefix->setScale(scale);
+        m_prefix->setPosition(origin);
+        m_prefix->setVisible(visible);
 
-            m_chars[i]->setScale(scale);
-            m_chars[i]->setPosition({
-                origin.x + m_bases[i] * scale + offset.x,
-                origin.y + offset.y
+        for (std::size_t i = 0; i < m_digits.size(); ++i) {
+            m_digits[i]->setScale(scale);
+            m_digits[i]->setPosition({
+                origin.x + (m_prefixWidth + static_cast<float>(i) * m_digitWidth) * scale,
+                origin.y
             });
-            m_chars[i]->setVisible(visible);
+            m_digits[i]->setVisible(visible);
         }
     }
 
@@ -346,13 +333,16 @@ protected:
         return low + (high - low) * (static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX));
     }
 
+    static char randomDigit() {
+        return static_cast<char>('0' + std::rand() % 10);
+    }
+
 private:
     inline static FakeFPSOverlay* s_overlay = nullptr;
 
     CCLabelBMFont* m_whole = nullptr;
-    std::vector<CCLabelBMFont*> m_chars;
-    std::vector<float> m_bases;
-    std::vector<CCPoint> m_offsets;
+    CCLabelBMFont* m_prefix = nullptr;
+    std::vector<CCLabelBMFont*> m_digits;
 
     std::string m_font = fakefps::kDefaultFont;
     std::string m_text;
@@ -360,8 +350,10 @@ private:
 
     int64_t m_fps = 0;
     bool m_wild = false;
-    float m_glyphHeight = 1.f;
-    float m_wildTimer = 0.f;
+    std::size_t m_digitCount = 1;
+    float m_prefixWidth = 0.f;
+    float m_digitWidth = 0.f;
+    float m_scrambleTimer = 0.f;
 
     // How many frames to shave off right now, and how long until that changes.
     int64_t m_drop = 0;
