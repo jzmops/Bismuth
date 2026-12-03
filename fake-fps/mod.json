@@ -5,7 +5,7 @@
 	},
 	"id": "jzmops.fake-fps",
 	"name": "Fake FPS",
-	"version": "v1.4.0",
+	"version": "v1.5.0",
 	"developer": "jzmops",
 	"description": "Puts a completely fake FPS counter on screen while you play a level. Set the number, its size, where it sits and which font it uses - it costs nothing.",
 	"settings": {
@@ -64,6 +64,36 @@
 				"arrow-step": 0.05,
 				"slider": true,
 				"slider-step": 0.05,
+				"input": true
+			}
+		},
+		"drop-randomness": {
+			"name": "Drop randomness",
+			"description": "How irregular the dips are, in percent. 0 keeps every gap and every dip exactly the same length; 100 lets them wander a lot.",
+			"type": "float",
+			"default": 25,
+			"min": 0,
+			"max": 100,
+			"control": {
+				"arrows": true,
+				"arrow-step": 5,
+				"slider": true,
+				"slider-step": 5,
+				"input": true
+			}
+		},
+		"drop-max": {
+			"name": "Biggest drop",
+			"description": "The most frames one dip can take off. Any drop from 1 up to this can happen, and the bigger it is, the rarer it is.",
+			"type": "int",
+			"default": 2,
+			"min": 1,
+			"max": 10,
+			"control": {
+				"arrows": true,
+				"arrow-step": 1,
+				"slider": true,
+				"slider-step": 1,
 				"input": true
 			}
 		},

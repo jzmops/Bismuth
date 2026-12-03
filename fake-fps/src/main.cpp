@@ -150,7 +150,8 @@ protected:
     // a bit longer and the number drops by one or two before it goes back. This
     // does the same at the target number, on the game's real frame time, so the
     // dips last about as long as they would on a real monitor. How often they
-    // happen and how long they last both come from the settings.
+    // happen, how long they last, how irregular they are and how many frames
+    // they can take off all come from the settings.
     int64_t jitteredValue(int64_t target, bool jitter) {
         if (!jitter || target <= 0) {
             m_drop = 0;
@@ -166,35 +167,69 @@ protected:
         auto mod = Mod::get();
         auto every = static_cast<float>(mod->getSettingValue<double>("drop-rate"));
         auto length = static_cast<float>(mod->getSettingValue<double>("drop-time"));
+        auto randomness = static_cast<float>(mod->getSettingValue<double>("drop-randomness"));
+        auto biggest = mod->getSettingValue<int64_t>("drop-max");
         if (every < 0.05f)
             every = 0.05f;
         if (length < 0.01f)
             length = 0.01f;
         if (length > every)
             length = every;
+        if (biggest < 1)
+            biggest = 1;
+        if (biggest > 10)
+            biggest = 10;
 
         m_dropTimer -= dt;
         if (m_dropTimer <= 0.f) {
             if (m_drop > 0) {
                 // The dropped frames are done; steady again for a while.
                 m_drop = 0;
-                m_dropTimer = randomRange(every * 0.7f, every * 1.3f);
+                m_dropTimer = spread(every, randomness);
             } else {
-                auto most = target < 2 ? target : 2;
-                m_drop = randomInt(1, most);
-                m_dropTimer = randomRange(length * 0.75f, length * 1.25f);
+                m_drop = randomDrop(biggest);
+                if (m_drop > target)
+                    m_drop = target;
+                m_dropTimer = spread(length, randomness);
             }
         }
 
         return target - m_drop;
     }
 
-    static float randomRange(float low, float high) {
-        return low + (high - low) * (static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX));
+    // How far a time can wander from the setting, in percent: 0 always gives
+    // exactly the same time, 100 lets it be anything from half to double.
+    static float spread(float base, float randomness) {
+        auto amount = randomness / 100.f;
+        if (amount < 0.f)
+            amount = 0.f;
+        if (amount > 1.f)
+            amount = 1.f;
+
+        auto value = base * randomRange(1.f - amount, 1.f + amount);
+        return value < 0.01f ? 0.01f : value;
     }
 
-    static int64_t randomInt(int64_t low, int64_t high) {
-        return low + std::rand() % static_cast<int>(high - low + 1);
+    // Bigger drops are rarer: a drop of 1 frame is common, a drop of 10 almost
+    // never happens. Every size is weighted 1/n, so 1 is twice as likely as 2,
+    // three times as likely as 3, and so on.
+    static int64_t randomDrop(int64_t biggest) {
+        double total = 0.0;
+        for (int64_t n = 1; n <= biggest; ++n)
+            total += 1.0 / static_cast<double>(n);
+
+        double pick = total * (static_cast<double>(std::rand()) / (static_cast<double>(RAND_MAX) + 1.0));
+        for (int64_t n = 1; n <= biggest; ++n) {
+            pick -= 1.0 / static_cast<double>(n);
+            if (pick <= 0.0)
+                return n;
+        }
+
+        return biggest;
+    }
+
+    static float randomRange(float low, float high) {
+        return low + (high - low) * (static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX));
     }
 
 private:

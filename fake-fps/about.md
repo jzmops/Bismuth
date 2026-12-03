@@ -4,18 +4,24 @@
 
 Draws a fake `FPS: <number>` in a corner, with the number you set. It only shows
 while you are playing a level - not in the main menu and not in the editor. Every
-so often the number drops by a frame or two for a moment and then goes back, like a
-real FPS counter.
+so often the number drops for a moment and then goes back, like a real FPS counter.
+Bigger drops are rarer, and you can set how far it can drop, how often, how long
+and how irregular the whole thing is.
 
 ## Settings
 
 - **Fake FPS** - the number after `FPS:`. 480, 10000 and 2 billion all work.
-- **Frame drops** - the 1-2 frame dips. Turn it off for a number that never
-  moves.
+- **Frame drops** - the dips. Turn it off for a number that never moves.
 - **Seconds between drops** - how often those dips happen. Smaller is more often,
   bigger is rarer. `5.5` is the default.
 - **Drop length** - how long each dip lasts. `0.2` is a quick blink, `1` is a slow
   stutter.
+- **Drop randomness** - how irregular it all is, in percent. `0` makes every gap
+  and every dip exactly the same length, `100` lets them wander a lot. `25` is the
+  default.
+- **Biggest drop** - the most frames one dip can take off, from `1` to `10`. Every
+  drop up to it can happen, and the bigger it is the rarer it is: `1` happens most
+  of the time, `10` almost never. `2` is the default.
 - **Text size** - how big the counter is. `1` is the size it starts at.
 - **Horizontal / Vertical position** - where the counter sits, as a percent of the
   screen from the left and from the top. `1.5` / `1.5` is the top-left corner.
