@@ -79,6 +79,14 @@ These only apply while the range is off - a range is always wild.
 - **Font** - which of the game's fonts to draw it with, or...
 - **Custom font file** - any `.fnt` font file, used instead of the font above.
 
+## Eclipse Menu
+
+If [Eclipse](https://geode-sdk.org/mods/eclipse.eclipse-menu) is installed, a
+**Fake FPS** tab shows up in its menu with a **Show fake FPS** toggle, so the
+counter can be turned on and off from there instead of from Geode's settings.
+The toggle and the setting are the same value - changing either one updates the
+other. Nothing is added when Eclipse is not installed.
+
 ## About the Aller font
 
 Geometry Dash draws its own FPS digits from a picture (`fps_images.png`), not from
