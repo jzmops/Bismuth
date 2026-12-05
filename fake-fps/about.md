@@ -82,10 +82,13 @@ These only apply while the range is off - a range is always wild.
 ## Eclipse Menu
 
 If [Eclipse](https://geode-sdk.org/mods/eclipse.eclipse-menu) is installed, a
-**Fake FPS** tab shows up in its menu with a **Show fake FPS** toggle, so the
-counter can be turned on and off from there instead of from Geode's settings.
-The toggle and the setting are the same value - changing either one updates the
-other. Nothing is added when Eclipse is not installed.
+**Fake FPS** tab shows up in its menu with the counter's settings - the same
+ones, with the same names, descriptions and limits as Geode's settings page -
+so they can be changed from there instead of leaving the game. Changing a
+setting in either place updates the other. Eclipse has no dropdown, so **Font** is a **Next font**
+button that steps through the game's fonts, with the one in use shown above it.
+**Custom font file** still has to be picked in Geode's settings, and wins over
+the button when it is set. Nothing is added when Eclipse is not installed.
 
 ## About the Aller font
 

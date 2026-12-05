@@ -17,6 +17,7 @@
 #define FAKEFPS_ECLIPSE_EVENTS_HPP
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -43,7 +44,7 @@ namespace eclipse::__internal__ {
 
         void(*Config_setBool)(std::string_view, bool);
         Opaque Config_setInt;
-        Opaque Config_setDouble;
+        void(*Config_setDouble)(std::string_view, double);
         Opaque Config_setString;
         Opaque Config_setStringView;
         Opaque Config_setBoolInternal;
@@ -77,13 +78,13 @@ namespace eclipse::__internal__ {
 
         // components
         void(*CreateMenuTab)(std::string_view);
-        Opaque CreateLabel;
+        size_t(*CreateLabel)(std::string_view, std::string);
         size_t(*CreateToggle)(std::string_view, std::string, std::string, geode::Function<void(bool)>);
-        Opaque CreateInputFloat;
-        Opaque CreateButton;
+        size_t(*CreateInputFloat)(std::string_view, std::string, std::string, geode::Function<void(float)>);
+        size_t(*CreateButton)(std::string_view, std::string, geode::Function<void()>);
         void(*SetComponentDescription)(size_t, std::string);
-        Opaque SetLabelText;
-        Opaque SetInputFloatParams;
+        void(*SetLabelText)(size_t, std::string);
+        void(*SetInputFloatParams)(size_t, std::optional<float>, std::optional<float>, std::optional<std::string>);
 
         // cheat locks
         Opaque LockCheats;
