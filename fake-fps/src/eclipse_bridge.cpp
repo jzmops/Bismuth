@@ -93,7 +93,9 @@ namespace {
 
         auto key = setting->getKey();
         auto id = componentId(key);
-        auto component = vtable().CreateInputFloat(kTabName, id, setting->getDisplayName(), [key](float value) {
+        // The name comes first here: Eclipse passes the field's second string to
+        // its addInputFloat as the title, so the other order shows the id.
+        auto component = vtable().CreateInputFloat(kTabName, setting->getDisplayName(), id, [key](float value) {
             if constexpr (std::is_same_v<T, int64_t>)
                 Mod::get()->setSettingValue<int64_t>(key, std::llround(value));
             else
